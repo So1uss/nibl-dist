@@ -100,32 +100,83 @@ major=$(sw_vers -productVersion | cut -d. -f1)
 [ "$major" -ge 15 ] || fail "Nibl needs macOS 15 or newer (you have $(sw_vers -productVersion))."
 [ "$(uname -m)" = arm64 ] || fail "Nibl needs an Apple Silicon Mac."
 
-tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+tmp=$(mktemp -d) || fail "Couldn't create a temporary directory."
+stage_root=
+target=
+backup=
+transaction_active=0
+had_old=0
+cleanup() {
+  local status=$? preserve_stage=0
+  trap - EXIT INT TERM
+  if [ "$status" -ne 0 ] && [ "$transaction_active" = 1 ]; then
+    if [ "$had_old" = 1 ]; then
+      if [ -e "$backup" ] || [ -L "$backup" ]; then
+        rm -rf "$target"
+        if ! mv "$backup" "$target"; then
+          printf '✖ Could not restore the previous app; backup remains at %s\n' "$backup" >&2
+          preserve_stage=1
+        fi
+      fi
+    else
+      rm -rf "$target"
+    fi
+  fi
+  if [ -n "$stage_root" ] && [ "$preserve_stage" = 0 ]; then rm -rf "$stage_root"; fi
+  rm -rf "$tmp"
+  exit "$status"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 if [ -n "${NIBL_ZIP:-}" ]; then
   src="$NIBL_ZIP"
 else
   say "Looking for the latest Nibl…"
-  src=$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" \
-        | grep -o '"browser_download_url": *"[^"]*\.zip"' | head -1 | sed 's/.*"\(http[^"]*\)"/\1/') \
-        || fail "Couldn't reach GitHub. Check your internet connection."
-  [ -n "$src" ] || fail "No release found in $REPO."
+  release_json="$tmp/release.json"
+  curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" -o "$release_json" \
+    || fail "Couldn't reach GitHub. Check your internet connection."
+  if [ "$APP_NAME" = "Nibl Dev.app" ]; then asset_pattern='NiblDev-[^"/]+\.zip'; else asset_pattern='Nibl-[^"/]+\.zip'; fi
+  src=$(grep -Eo '"browser_download_url": *"[^"]*/'"$asset_pattern"'"' "$release_json" \
+        | sed -n '1s/.*"\(https[^"]*\)"/\1/p') || true
+  [ -n "$src" ] || fail "No matching ZIP archive found in the latest release of $REPO."
 fi
 say "Downloading…"
 case "$src" in
-  http*) curl -fL --progress-bar "$src" -o "$tmp/nibl.zip" ;;
-  *) cp "$src" "$tmp/nibl.zip" ;;
+  http*) curl -fL --progress-bar "$src" -o "$tmp/nibl.zip" \
+           || fail "Couldn't download the Nibl archive." ;;
+  *) cp "$src" "$tmp/nibl.zip" || fail "Couldn't copy the Nibl archive." ;;
 esac
-ditto -x -k "$tmp/nibl.zip" "$tmp/x"
-app=$(find "$tmp/x" -maxdepth 3 -name "$APP_NAME" -type d | head -1)
+[ -s "$tmp/nibl.zip" ] || fail "The downloaded archive is empty."
+mkdir -p "$tmp/x"
+ditto -x -k "$tmp/nibl.zip" "$tmp/x" || fail "The downloaded file isn't a valid ZIP archive."
+app=$(find "$tmp/x" -maxdepth 3 -name "$APP_NAME" -type d -print | sed -n '1p')
 [ -n "$app" ] || fail "The download doesn't contain $APP_NAME."
 
 dest=$(target_dir)
 say "Installing into ${dest}…"
 [ -n "${NIBL_DEST:-}" ] || pkill -x Nibl 2>/dev/null || true
-rm -rf "$dest/$APP_NAME"
-ditto "$app" "$dest/$APP_NAME"
+stage_root=$(mktemp -d "$dest/.nibl-install.XXXXXX") || fail "Couldn't prepare the installation directory."
+target="$dest/$APP_NAME"
+staged_app="$stage_root/$APP_NAME"
+backup="$stage_root/previous.app"
+ditto "$app" "$staged_app" || fail "Couldn't prepare $APP_NAME for installation."
+[ -d "$staged_app" ] || fail "Couldn't prepare $APP_NAME for installation."
+
+# Keep a same-volume backup until the replacement is fully in place. The EXIT
+# handler restores it if any installation step fails or the process is stopped.
+if [ -e "$target" ] || [ -L "$target" ]; then
+  had_old=1
+fi
+transaction_active=1
+if [ "$had_old" = 1 ]; then
+  mv "$target" "$backup" || fail "Couldn't move the existing $APP_NAME aside."
+fi
+mv "$staged_app" "$target" || fail "Couldn't install the new $APP_NAME."
 # Installed on purpose from the terminal: no "downloaded from the internet" block
-xattr -dr com.apple.quarantine "$dest/$APP_NAME" 2>/dev/null || true
+xattr -dr com.apple.quarantine "$target" 2>/dev/null || true
+transaction_active=0
+rm -rf "$stage_root" || true
 
 say "Starting Nibl — he'll show you around in the notch."
 [ -n "${NIBL_NO_OPEN:-}" ] || open "$dest/$APP_NAME"
