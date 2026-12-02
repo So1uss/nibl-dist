@@ -2,12 +2,13 @@
 # Nibl installer — downloads the ready-made app (no source code) and sets it up.
 #   curl -fsSL https://raw.githubusercontent.com/So1uss/nibl-dist/main/install.sh | bash
 #   … | bash -s -- --uninstall
+#   … | bash -s -- --fresh       (remove every old Nibl, then install the current one)
 # Options (environment): NIBL_REPO=owner/name   NIBL_ZIP=/path/or/url.zip (for testing)
 #   NIBL_APP="Nibl Dev.app"  with NIBL_ZIP: install the Nibl Dev test copy instead of Nibl
 set -euo pipefail
 
 REPO="${NIBL_REPO:-So1uss/nibl-dist}"
-APP_NAME="${NIBL_APP:-Nibl.app}"   # NIBL_APP="Nibl Dev.app" installs the test copy next to Nibl
+APP_NAME="${NIBL_APP:-Nibl Dev.app}"   # since 0.5.0 everyone runs Nibl Dev (it updates itself); NIBL_APP=Nibl.app for the old app
 say()  { printf '\033[38;2;94;230;223m▌\033[0m %s\n' "$*"; }
 fail() { printf '\033[38;2;255;107;139m✖ %s\033[0m\n' "$*" >&2; exit 1; }
 
@@ -19,7 +20,7 @@ target_dir() {
 uninstall() {
   say "Removing Nibl…"
   pkill -x Nibl 2>/dev/null || true
-  for d in /Applications "$HOME/Applications"; do rm -rf "$d/$APP_NAME"; done
+  for d in /Applications "$HOME/Applications"; do rm -rf "$d/Nibl.app" "$d/Nibl Dev.app"; done
   local term="$HOME/.nibl/term"
 
   # Shell theme: the rc files go back to how they were, Terminal.app to its old profile
@@ -89,11 +90,14 @@ JS
   rm -rf "$HOME/.nibl/app" "$term" "$HOME/.nibl/bin/nibl-term"
   rmdir "$HOME/.nibl/bin" 2>/dev/null || true
   defaults delete dev.nibl.app >/dev/null 2>&1 || true
+  defaults delete dev.nibl.app.dev >/dev/null 2>&1 || true
   say "Nibl removed. Your notes stay in ~/.nibl/notes.md, the bar settings in ~/.config/nibl."
-  exit 0
+  [ "${NIBL_FRESH:-}" = 1 ] || exit 0
 }
 
 [ "${1:-}" = "--uninstall" ] && uninstall
+# --fresh: remove every old Nibl (both apps, hooks, terminal kit, settings), then install the current one
+if [ "${1:-}" = "--fresh" ]; then NIBL_FRESH=1; uninstall; fi
 
 [ "$(uname)" = Darwin ] || fail "Nibl runs on macOS only."
 major=$(sw_vers -productVersion | cut -d. -f1)
