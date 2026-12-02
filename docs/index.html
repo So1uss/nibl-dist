@@ -6,6 +6,21 @@
 <title>Nibl — капля воска в чёлке твоего Mac</title>
 <meta name="description" content="Нибл живёт в чёлке Mac: показывает, чем заняты Claude Code и Codex, отвечает на их вопросы, танцует под музыку и хранит заметки. Бесплатная бета.">
 <meta name="theme-color" content="#0d0b14">
+<link rel="canonical" href="https://so1uss.github.io/nibl-dist/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Nibl">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="Nibl — капля воска в чёлке твоего Mac">
+<meta property="og:description" content="Нибл живёт в чёлке Mac: показывает, чем заняты Claude Code и Codex, отвечает на их вопросы, танцует под музыку и хранит заметки. Бесплатная бета.">
+<meta property="og:url" content="https://so1uss.github.io/nibl-dist/">
+<meta property="og:image" content="https://so1uss.github.io/nibl-dist/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Nibl: капля воска, которая живёт в чёлке твоего Mac">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Nibl — капля воска в чёлке твоего Mac">
+<meta name="twitter:description" content="Нибл живёт в чёлке Mac: показывает, чем заняты Claude Code и Codex, отвечает на их вопросы, танцует под музыку и хранит заметки. Бесплатная бета.">
+<meta name="twitter:image" content="https://so1uss.github.io/nibl-dist/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
@@ -86,6 +101,9 @@ nav.top ul a:hover { color: var(--fg); }
 .face .eye, .face .mouth, .face .extra { transition: d .25s; }
 
 /* Notch demo */
+.demo-video { margin: 32px auto 0; width: min(980px, 100%); }
+.demo-video video { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); background: #0d0b14; }
+.demo-video figcaption { margin-top: 10px; color: var(--dim); font-size: 14px; text-align: center; }
 .demo { position: relative; }
 .mac { position: relative; margin-inline: auto; width: min(980px, 100%); border-radius: 22px 22px 10px 10px; padding: 14px 14px 0; background: linear-gradient(#1b1826, #0e0c15); border: 1px solid #2c2740; box-shadow: 0 60px 120px -40px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.02) inset; }
 .screen { position: relative; aspect-ratio: 16 / 9.6; border-radius: 10px 10px 0 0; overflow: hidden;
@@ -495,6 +513,10 @@ footer .wordmark i { font-style: normal; color: rgba(94,230,223,.14); }
       <div class="caption" aria-live="polite"><span class="dot"></span><div><b id="capTitle">Ждёт</b><span id="capText">Ничего не происходит — Нибл тихо дышит в чёлке.</span></div></div>
       <div class="steps-nav" id="stepsNav"></div>
     </div>
+    <figure class="demo-video reveal">
+      <video src="media/nibl-demo.webm" poster="media/nibl-demo-poster.png" muted autoplay loop playsinline preload="metadata" width="980" height="600" aria-label="Короткое видео: Нибл в чёлке показывает работу агента, вопрос о разрешении и музыку"></video>
+      <figcaption>Нет времени нажимать? Вот те же сцены за 10 секунд.</figcaption>
+    </figure>
   </div>
 </section>
 
